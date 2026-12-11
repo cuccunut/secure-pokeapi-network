@@ -1,0 +1,26 @@
+# -----------------------------------------------------------------------------
+# Rules shared by every node. Each node's /etc/nftables.conf defines the base
+# chains (policies) and jumps to these chains before its own rules.
+# -----------------------------------------------------------------------------
+table inet filter {
+
+    # Traffic entering the node.
+    chain common_input {
+        iif "lo" accept
+        ip saddr $HOST_IPS counter drop comment "no direct access from the Docker host (ICMP included)"
+        ct state invalid counter drop
+        ct state established,related accept
+        meta l4proto { icmp, ipv6-icmp } accept comment "ICMP is allowed in every direction"
+    }
+
+    # Traffic leaving the node (the output policy is drop on every node).
+    chain common_output {
+        oif "lo" accept comment "includes Docker's embedded DNS resolver (127.0.0.11)"
+        ct state invalid counter drop
+        ct state established,related accept
+        meta l4proto { icmp, ipv6-icmp } accept comment "ICMP is allowed in every direction"
+        ip daddr != $INTERNAL_NETS meta l4proto { tcp, udp } th dport 53 accept comment "DNS, needed to reach the Debian mirrors"
+        ip daddr != $INTERNAL_NETS tcp dport $WEB_PORTS accept comment "Debian repositories and HTTPS towards the outside"
+        ip daddr $LOGS tcp dport $SYSLOG_PORT accept comment "central log server (rsyslog over TLS)"
+    }
+}

@@ -1,0 +1,19 @@
+#!/bin/bash
+# Periodic file-integrity check. Results go to syslog (authpriv facility), so
+# they also reach the central log server. Violations are logged as alerts
+# together with the first lines of the AIDE report.
+#   AIDE_FIRST_CHECK: seconds before the first check (default 60)
+#   AIDE_INTERVAL:    seconds between checks (default 600)
+set -u
+
+sleep "${AIDE_FIRST_CHECK:-60}"
+while true; do
+    if report=$(aide --config=/etc/pokeapi/aide.conf --check 2>&1); then
+        logger -p authpriv.info -t aide "integrity check passed"
+    else
+        logger -p authpriv.alert -t aide "INTEGRITY VIOLATION: files differ from the baseline"
+        printf '%s\n' "$report" | grep -v '^[[:space:]]*$' | head -n 40 \
+            | logger -p authpriv.alert -t aide
+    fi
+    sleep "${AIDE_INTERVAL:-600}"
+done

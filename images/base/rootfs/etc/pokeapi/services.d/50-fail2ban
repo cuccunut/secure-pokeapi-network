@@ -1,0 +1,14 @@
+#!/bin/sh
+# Start fail2ban on the nodes where it is installed (pokeapi-broker and jump,
+# the two services exposed to the outside). Bans are applied with nftables.
+command -v fail2ban-server >/dev/null 2>&1 || exit 0
+
+install -d -m 0755 /run/fail2ban
+
+# The jails watch these files; they must exist before fail2ban starts, even if
+# no message has been logged yet (rsyslog appends to them afterwards).
+for logfile in /var/log/auth.log /var/log/pokeapi.log; do
+    [ -e "$logfile" ] || install -m 0640 -o root -g adm /dev/null "$logfile"
+done
+
+fail2ban-client -x start

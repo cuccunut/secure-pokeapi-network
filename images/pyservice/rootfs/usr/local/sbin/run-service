@@ -1,0 +1,9 @@
+#!/bin/bash
+# Runs the node's Python service (gunicorn + Flask) as the unprivileged
+# `pokeapi` user: no capabilities and no way to regain privileges.
+set -euo pipefail
+
+exec setpriv \
+    --reuid=pokeapi --regid=pokeapi --init-groups \
+    --no-new-privs --bounding-set=-all --inh-caps=-all \
+    gunicorn --config /opt/pokeapi/gunicorn.conf.py --chdir /opt/pokeapi/app app:app

@@ -1,0 +1,6 @@
+# Only the image sources and the per-node secrets are sent to the builder.
+# The CA private key (secrets/pki) and the staff private keys (secrets/ssh)
+# never leave the host.
+*
+!images/
+!secrets/nodes/

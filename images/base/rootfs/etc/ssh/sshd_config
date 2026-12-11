@@ -1,0 +1,48 @@
+# -----------------------------------------------------------------------------
+# Hardened OpenSSH server configuration shared by every node.
+# Node-specific rules (AllowUsers, Match blocks) live in sshd_config.d/ and are
+# included at the END of this file, so their Match blocks cannot capture any of
+# the global settings below.
+# -----------------------------------------------------------------------------
+Port 22
+AddressFamily inet
+HostKey /etc/ssh/ssh_host_ed25519_key
+
+# Logging (auth facility -> /var/log/auth.log -> central log server).
+# VERBOSE also records the fingerprint of the key used to log in.
+SyslogFacility AUTH
+LogLevel VERBOSE
+
+# --- Authentication: public keys only, never root ----------------------------
+PermitRootLogin no
+PubkeyAuthentication yes
+AuthenticationMethods publickey
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitEmptyPasswords no
+HostbasedAuthentication no
+IgnoreRhosts yes
+UsePAM no
+# Keys are managed by root; users cannot authorize new keys themselves.
+AuthorizedKeysFile /etc/ssh/authorized_keys/%u
+StrictModes yes
+
+MaxAuthTries 3
+MaxSessions 4
+LoginGraceTime 30
+ClientAliveInterval 300
+ClientAliveCountMax 2
+
+# --- Everything that is not an interactive session is disabled by default ----
+# (the jump account and the operator re-enable the minimum they need)
+AllowTcpForwarding no
+AllowAgentForwarding no
+AllowStreamLocalForwarding no
+GatewayPorts no
+PermitTunnel no
+X11Forwarding no
+PermitUserEnvironment no
+PrintMotd no
+
+# Node-specific access rules.
+Include /etc/ssh/sshd_config.d/*.conf

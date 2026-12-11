@@ -1,0 +1,33 @@
+# -----------------------------------------------------------------------------
+# Addressing plan of the system (network diagram of the statement).
+# Shared by the rule set of every node.
+# -----------------------------------------------------------------------------
+
+# Networks
+define DMZ_NET       = 10.0.1.0/24
+define SRV_NET       = 10.0.2.0/24
+define DEV_NET       = 10.0.3.0/24
+define INTERNAL_NETS = { $DMZ_NET, $SRV_NET, $DEV_NET }
+
+# Addresses owned by the Docker host on each network (bridge gateways).
+# Traffic arriving directly from them is always dropped: from the host, the
+# system can only be reached through the router's published ports.
+define HOST_IPS      = { 10.0.1.1, 10.0.2.1, 10.0.3.1 }
+
+# Nodes
+define ROUTER_DMZ    = 10.0.1.2
+define ROUTER_SRV    = 10.0.2.2
+define ROUTER_DEV    = 10.0.3.2
+define JUMP          = 10.0.1.3
+define BROKER        = 10.0.1.4
+define AUTH          = 10.0.2.3
+define DATA          = 10.0.2.4
+define WORK          = 10.0.3.3
+define LOGS          = 10.0.3.4
+
+# Services
+define SSH_PORT      = 22
+define API_PORT      = 5000
+define SYSLOG_PORT   = 6514
+# Debian repositories (HTTP/HTTPS) and HTTPS towards the outside
+define WEB_PORTS     = { 80, 443 }

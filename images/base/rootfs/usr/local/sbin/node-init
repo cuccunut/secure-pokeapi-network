@@ -1,0 +1,45 @@
+#!/bin/bash
+# -----------------------------------------------------------------------------
+# node-init: start-up sequence shared by every node (container entrypoint).
+#
+#   1. routing ..... all traffic leaves through the router, never the host
+#   2. firewall .... load /etc/nftables.conf (the node stops if it fails)
+#   3. logging ..... rsyslog (local files + central log server)
+#   4. ssh ......... OpenSSH server (configuration checked before starting)
+#   5. services .... node-specific daemons in /etc/pokeapi/services.d
+#   6. main ........ exec the container command (the node's service)
+# -----------------------------------------------------------------------------
+set -euo pipefail
+
+say() { echo "[node-init] $*"; }
+
+# Only a node image (which ships its own rule set) can be started.
+if [ ! -f /etc/nftables.conf ]; then
+    say "no /etc/nftables.conf: this image is not a node, refusing to start" >&2
+    exit 1
+fi
+
+say "configuring routes"
+/etc/pokeapi/network.sh
+
+say "loading firewall rules"
+nft -f /etc/nftables.conf
+
+say "starting rsyslog"
+rm -f /run/rsyslogd.pid
+rsyslogd
+
+say "starting sshd"
+install -d -m 0755 /run/sshd
+sshd -t
+/usr/sbin/sshd
+
+for service in /etc/pokeapi/services.d/*; do
+    if [ -x "$service" ]; then
+        say "starting $(basename "$service")"
+        "$service"
+    fi
+done
+
+say "node ready, running: $*"
+exec "$@"

@@ -1,0 +1,4 @@
+# fail2ban's own messages (bans, unbans) go to syslog, and from there to the
+# central log server.
+[Definition]
+logtarget = SYSLOG

@@ -1,0 +1,24 @@
+# -----------------------------------------------------------------------------
+# fail2ban on pokeapi-broker: ban clients that accumulate failed logins.
+#
+# pokeapi-auth already locks a username after 5 consecutive failures (429).
+# This jail works per client IP instead, and catches attacks that spread over
+# many usernames (credential stuffing, password spraying): 30 failed logins in
+# 5 minutes ban the address from the API for 10 minutes.
+# The router does not masquerade inbound traffic, so the broker sees (and bans)
+# the real client address.
+# -----------------------------------------------------------------------------
+[DEFAULT]
+backend   = polling
+banaction = nftables-multiport
+ignoreip  = 127.0.0.1/8
+
+[pokeapi-login]
+enabled  = true
+filter   = pokeapi-login
+logpath  = /var/log/pokeapi.log
+port     = 5000
+protocol = tcp
+maxretry = 30
+findtime = 5m
+bantime  = 10m

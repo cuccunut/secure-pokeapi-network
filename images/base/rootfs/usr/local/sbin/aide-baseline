@@ -1,0 +1,9 @@
+#!/bin/sh
+# Creates the AIDE baseline database. Last build step of every node image,
+# right after harden-permissions, so the baseline describes the final image.
+set -eu
+
+install -d -m 0700 /var/lib/aide
+aide --config=/etc/pokeapi/aide.conf --init >/dev/null
+mv /var/lib/aide/aide.db.new /var/lib/aide/aide.db
+chmod 0600 /var/lib/aide/aide.db

@@ -1,0 +1,17 @@
+# -----------------------------------------------------------------------------
+# fail2ban on jump: ban the addresses that brute-force the SSH server
+# (5 failures in 10 minutes -> banned for 10 minutes). The router does not
+# masquerade inbound traffic, so jump sees (and bans) the real client address.
+# -----------------------------------------------------------------------------
+[DEFAULT]
+backend   = polling
+banaction = nftables-multiport
+ignoreip  = 127.0.0.1/8
+
+[sshd]
+enabled  = true
+port     = 22
+logpath  = /var/log/auth.log
+maxretry = 5
+findtime = 10m
+bantime  = 10m

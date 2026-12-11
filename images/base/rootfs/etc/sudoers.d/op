@@ -1,0 +1,3 @@
+# The operator may run any command as any user without a password.
+# No other account has sudo rights (in particular, not `dev`).
+op ALL=(ALL:ALL) NOPASSWD: ALL

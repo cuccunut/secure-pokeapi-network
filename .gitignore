@@ -1,0 +1,12 @@
+# Generated keys and certificates (`make build`): never commit them
+secrets/
+
+# Statement of the assignment
+lab4-en.pdf
+
+# Python
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store

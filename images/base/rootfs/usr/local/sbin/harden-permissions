@@ -1,0 +1,46 @@
+#!/bin/sh
+# -----------------------------------------------------------------------------
+# harden-permissions: sets the ownership and mode of every security-relevant
+# file of the node. It is the last build step of every node image, so that the
+# permissions do not depend on how the files looked in the build context.
+# -----------------------------------------------------------------------------
+set -eu
+
+# --- TLS identity (/etc/pokeapi/tls) -----------------------------------------
+# Certificates are public. The private key is readable by root only, or also
+# by the `pokeapi` group on the nodes that run a Python service.
+chown -R root:root /etc/pokeapi/tls
+chmod 0755 /etc/pokeapi/tls
+chmod 0644 /etc/pokeapi/tls/ca.crt /etc/pokeapi/tls/node.crt
+if getent group pokeapi >/dev/null; then
+    chgrp pokeapi /etc/pokeapi/tls/node.key
+    chmod 0640 /etc/pokeapi/tls/node.key
+else
+    chmod 0600 /etc/pokeapi/tls/node.key
+fi
+
+# --- SSH ---------------------------------------------------------------------
+# Host private key: root only. authorized_keys are managed centrally by root
+# in /etc/ssh/authorized_keys/<user>: users cannot add keys for themselves.
+chown -R root:root /etc/ssh
+chmod 0600 /etc/ssh/ssh_host_ed25519_key
+chmod 0644 /etc/ssh/ssh_host_ed25519_key.pub /etc/ssh/ssh_known_hosts /etc/ssh/sshd_config
+chmod 0755 /etc/ssh/authorized_keys /etc/ssh/sshd_config.d
+find /etc/ssh/authorized_keys /etc/ssh/sshd_config.d -type f -exec chmod 0644 {} +
+
+# --- sudo --------------------------------------------------------------------
+chmod 0750 /etc/sudoers.d
+chmod 0440 /etc/sudoers.d/*
+
+# --- Firewall, start-up hooks and IDS configuration: root only ---------------
+chmod 0600 /etc/nftables.conf
+chmod 0700 /etc/nftables.d /etc/pokeapi/services.d
+chmod 0600 /etc/nftables.d/*
+chmod 0700 /etc/pokeapi/services.d/* /etc/pokeapi/network.sh
+chmod 0600 /etc/pokeapi/aide.conf
+
+# --- setuid / setgid ---------------------------------------------------------
+# Only the operator needs to change privileges (sudo). Remove the bit from
+# every other binary (su, passwd, chsh, mount, ...).
+find / -xdev -type f \( -perm -4000 -o -perm -2000 \) ! -path /usr/bin/sudo \
+    -exec chmod ug-s {} +
